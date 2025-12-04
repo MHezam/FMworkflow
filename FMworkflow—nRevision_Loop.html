@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882" xmlns:mso="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FM Workflow — Flip Cards</title>
+<style>
+  :root{
+    --blue:#3284FF;
+    --blue-2:#82C4FF;
+    --bg:#f0f4f8;
+    --ink:#1f2937;
+    --line:#e5e7eb;
+    --white:#ffffff;
+    --arrow-color:#5b6b82;
+    --revision-path-color:#5b6b82;
+    --milestone:#0ea5e9;
+    --rev-milestone:#64748b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    padding:20px;
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background:var(--bg);
+    display:flex; 
+    flex-direction:column;
+    flex-wrap:nowrap;
+    justify-content:center;
+    align-items:center;
+    gap:20px;
+    overflow-x:hidden;
+    overflow-y:auto;
+  }
+  .stackwrap{ 
+    width:max-content; 
+    margin:0 auto; 
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:15px;
+  }
+  .rowwrap{ 
+    display:flex; 
+    gap:20px; 
+    flex-wrap:wrap; 
+    justify-content:center;
+  }
+  .card{
+    width:280px;
+    height:400px;
+    perspective:1000px;
+    flex-shrink:0;
+  }
+  .inner{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style:preserve-3d;
+    transition:transform .6s, box-shadow .25s ease;
+    border-radius:16px;
+    box-shadow:0 6px 16px rgba(0,0,0,.12);
+    cursor:pointer;
+  }
+  .card:hover .inner{
+    transform: rotateY(180deg);
+    box-shadow:0 14px 28px rgba(0,0,0,.18), 0 10px 10px rgba(0,0,0,.12);
+  }
+  .face{
+    position:absolute;
+    inset:0;
+    border-radius:16px;
+    backface-visibility:hidden;
+    display:flex;
+    flex-direction:column;
+    padding:18px;
+  }
+  /* FRONT */
+  .front{ 
+    background:var(--blue); 
+    color:#fff; 
+  }
+  .step-top{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    margin-bottom:15px;
+  }
+  .step-badge{
+    width:42px;
+    height:42px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid rgba(255,255,255,0.9);
+    border-radius:50%;
+    font-size:1rem;
+    font-weight:800;
+    line-height:1;
+    background:rgba(255,255,255,0.12);
+  }
+  .title-row{text-align:center;}
+  .title{
+    margin:0;
+    font-size:1.25rem;
+    font-weight:700;
+    line-height:1.3;
+    min-height:2.6em; 
+  }
+  .title-sep{
+    border-top:1px solid rgba(255,255,255,0.28);
+    margin:15px 0;
+  }
+  .badges-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:6px 0 12px;
+    justify-content:flex-start;
+  }
+  .mini-badge{
+    display:inline-block;
+    border:1px solid rgba(255,255,255,0.8);
+    padding:3px 10px;
+    border-radius:999px;
+    font-size:.75rem;
+    line-height:1;
+    color:#fff;
+    background:transparent;
+  }
+  .bottom-info{ 
+    border-top:1px solid rgba(255,255,255,0.28); 
+    padding-top:14px; 
+    margin-top:auto; 
+  }
+  .bottom-line{ 
+    display:flex; 
+    align-items:center; 
+    gap:10px; 
+    margin-top:8px; 
+    font-size:.9rem; 
+  }
+  .bottom-icon{ 
+    width:16px; 
+    height:16px; 
+    opacity:.9; 
+    fill:#fff; 
+    flex:0 0 16px; 
+  }
+  .bottom-icon.clock{
+    fill:none !important;
+    stroke:#fff !important;
+    stroke-width:2;
+  }
+  .time-badge{
+    border:1px solid rgba(255,255,255,0.9) !important;
+    color:#fff !important;
+    background:transparent !important;
+    border-radius:999px !important;
+    padding:3px 10px !important;
+    font-size:.95rem !important;
+    font-weight:700 !important;
+  }
+
+  /* BACK */
+  .back{
+    transform: rotateY(180deg);
+    background:#fff;
+    color:var(--ink);
+    border:1px solid var(--line);
+    justify-content:space-between;
+  }
+  .back .actions, .back .outputs {
+    flex:1; display:flex; flex-direction:column;
+  }
+  .actions-header, .outputs-header{margin-bottom:10px;}
+  .title-badge{
+    display:inline-block;
+    border:1px solid var(--blue);
+    background:transparent;
+    color:var(--blue);
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:.82rem;
+    font-weight:800;
+    line-height:1;
+  }
+  .back ol{
+    margin:0 0 10px 18px;
+    padding:0;
+    font-size:.95rem;
+    flex-grow:1;
+  }
+  .back ol li{ margin-bottom:6px; line-height:1.45; }
+  .mid-sep{ display:block !important; border-top:1px solid var(--line); margin:12px 0; }
+
+  /* FLOW DIAGRAM */
+  .flow-diagram-container{ 
+    width:100%; 
+    max-width:1780px;
+    margin:15px 0; 
+    display:flex; 
+    flex-direction:column;
+    align-items:center;
+    justify-content:center; 
+  }
+  .flow-diagram-svg{ width:100%; display:block; }
+  .arrow-path{ stroke-width:2; fill:none; }
+  .arrow-label{ font-size:13px; text-anchor:middle; font-family:'Segoe UI',sans-serif; }
+  .path-title { font-size:16px; font-weight:700; }
+
+  /* Animations */
+  @keyframes sweep {
+    0% { stroke-dashoffset: 6000; opacity:.8; }
+    60%{ stroke-dashoffset: 0; opacity:.8; }
+    100%{ stroke-dashoffset: 0; opacity:0; }
+  }
+  .sweep {
+    stroke-dasharray: 6 10;
+    animation: sweep 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100%{ opacity:.35; }
+    50%{ opacity:.9; }
+  }
+  .pulse { animation:pulse 2.6s ease-in-out infinite; }
+
+  /* Milestones */
+  .milestone text { font-size:12px; font-weight:600; }
+  .milestone circle { filter: drop-shadow(0 1px 1px rgba(0,0,0,.12)); }
+
+  /* Focus rings for accessibility */
+  .focusable:focus { outline: none; }
+  .focusable:focus-visible { stroke-width:3 !important; filter: drop-shadow(0 0 0.35rem rgba(50,132,255,.5)); }
+</style>
+
+<!--[if gte mso 9]><xml>
+<mso:CustomDocumentProperties>
+<mso:_dlc_DocId msdt:dt="string">YEMIBBPMRIE-334900965-11083</mso:_dlc_DocId>
+<mso:_dlc_DocIdItemGuid msdt:dt="string">4708e9c8-13a8-4b81-a608-e8cdc354e9ee</mso:_dlc_DocIdItemGuid>
+<mso:_dlc_DocIdUrl msdt:dt="string">https://unicef.sharepoint.com/teams/YEM-Ibb-DPMiE/MNTG/_layouts/15/DocIdRedir.aspx?ID=YEMIBBPMRIE-334900965-11083, YEMIBBPMRIE-334900965-11083</mso:_dlc_DocIdUrl>
+</mso:CustomDocumentProperties>
+</xml><![endif]-->
+</head>
+<body>
+  <div class="stackwrap">
+    
+    <!-- ===== Diagram 1: Default Path ===== -->
+    <div class="flow-diagram-container" aria-label="Default Workflow Timeline">
+      <svg aria-hidden="false" role="img" class="flow-diagram-svg" viewBox="0 0 1780 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gradDefault" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--blue)"/>
+            <stop offset="100%" stop-color="var(--blue-2)"/>
+          </linearGradient>
+          <marker id="arrowhead-blue" markerHeight="8" markerWidth="8" orient="auto" refX="6" refY="3.5">
+            <polygon points="0 0, 7 3.5, 0 7" fill="var(--blue)"></polygon>
+          </marker>
+        </defs>
+
+        <text x="120" y="22" class="path-title" fill="var(--blue)">Default Path (14 Days)</text>
+        
+        <path class="arrow-path focusable" tabindex="0"
+              d="M 140 50 H 1640"
+              stroke="url(#gradDefault)" marker-end="url(#arrowhead-blue)">
+          <title>Default path: total 14 working days if QA is accepted (no revisions required).</title>
+        </path>
+        <path class="arrow-path sweep" d="M 140 50 H 1640" stroke="var(--blue)"></path>
+
+        <g class="milestone">
+          <g transform="translate(140,50)">
+            <circle cx="0" cy="0" r="7" fill="var(--milestone)"/>
+            <text x="0" y="-16" text-anchor="middle" fill="var(--milestone)">2d</text>
+          </g>
+          <g transform="translate(440,50)">
+            <circle cx="0" cy="0" r="7" fill="var(--milestone)"/>
+            <text x="0" y="-16" text-anchor="middle" fill="var(--milestone)">7d</text>
+          </g>
+          <g transform="translate(740,50)">
+            <circle cx="0" cy="0" r="7" fill="var(--milestone)"/>
+            <text x="0" y="-16" text-anchor="middle" fill="var(--milestone)">12d</text>
+          </g>
+          <g transform="translate(1040,50)">
+            <circle cx="0" cy="0" r="8" fill="var(--blue)"/>
+            <text x="0" y="-18" text-anchor="middle" fill="var(--blue)">14d</text>
+          </g>
+        </g>
+        
+        <path class="arrow-path" d="M 1040 50 H 1640" stroke="var(--arrow-color)" stroke-dasharray="6 8" opacity=".35">
+          <title>If QA is accepted at Step 4, the Revision step is skipped.</title>
+        </path>
+
+        <g fill="var(--arrow-color)">
+          <text class="arrow-label" x="140"  y="70">2 Days</text>
+          <text class="arrow-label" x="440"  y="70">7 Days</text>
+          <text class="arrow-label" x="740"  y="70">12 Days</text>
+          <text class="arrow-label" x="1040" y="70">14 Days</text>
+          <text class="arrow-label" x="1340" y="70">(Revision skipped if QA met)</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ===== Diagram 2: Revision Path ===== -->
+    <div class="flow-diagram-container" aria-label="Revision Workflow Timeline">
+        <svg aria-hidden="false" role="img" class="flow-diagram-svg" viewBox="0 0 1780 140" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="gradRevision" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="var(--revision-path-color)"/>
+                    <stop offset="100%" stop-color="#9aa3ad"/>
+                </linearGradient>
+                <marker id="arrowhead-rev" markerHeight="8" markerWidth="8" orient="auto" refX="6" refY="3.5">
+                    <polygon points="0 0, 7 3.5, 0 7" fill="var(--revision-path-color)"></polygon>
+                </marker>
+            </defs>
+            
+            <text x="120" y="22" class="path-title" fill="var(--revision-path-color)">Revision Path (18+ Days)</text>
+            
+            <path class="arrow-path focusable" tabindex="0"
+                  d="M 140 75 H 1640"
+                  stroke="url(#gradRevision)" marker-end="url(#arrowhead-rev)">
+              <title>Revision path: typically 18+ days. Each QA↔Revision cycle adds ~4 days.</title>
+            </path>
+            
+            <g class="milestone">
+              <g transform="translate(140,75)"><circle cx="0" cy="0" r="6" fill="var(--rev-milestone)"/><text x="0" y="25" text-anchor="middle" fill="var(--rev-milestone)">2d</text></g>
+              <g transform="translate(440,75)"><circle cx="0" cy="0" r="6" fill="var(--rev-milestone)"/><text x="0" y="25" text-anchor="middle" fill="var(--rev-milestone)">7d</text></g>
+              <g transform="translate(740,75)"><circle cx="0" cy="0" r="6" fill="var(--rev-milestone)"/><text x="0" y="25" text-anchor="middle" fill="var(--rev-milestone)">12d</text></g>
+              <g transform="translate(1040,75)"><circle cx="0" cy="0" r="7" fill="var(--revision-path-color)"/><text x="0" y="27" text-anchor="middle" fill="var(--revision-path-color)">14d</text></g>
+              <g transform="translate(1340,75)"><circle cx="0" cy="0" r="7" fill="var(--revision-path-color)"/><text x="0" y="27" text-anchor="middle" fill="var(--revision-path-color)">16d</text></g>
+              <g transform="translate(1640,75)"><circle cx="0" cy="0" r="7" fill="var(--revision-path-color)"/><text x="0" y="27" text-anchor="middle" fill="var(--revision-path-color)">18d</text></g>
+            </g>
+            
+            <g class="pulse" aria-label="Feedback and Revision Loop">
+              <title>Feedback &amp; Revision loop between Step 4 (QA Review) and Step 5 (Revision). Each loop ≈ +4 days.</title>
+              <path class="arrow-path" d="M 1040 75 A 150 50 0 0 1 1340 75" stroke="var(--revision-path-color)" marker-end="url(#arrowhead-rev)" fill="none"/>
+              <path class="arrow-path" d="M 1340 75 A 150 50 0 0 1 1040 75" stroke="var(--revision-path-color)" marker-end="url(#arrowhead-rev)" fill="none"/>
+              <text class="arrow-label" x="1190" y="18" fill="var(--revision-path-color)">Feedback ↔ Revision Loop (+~4d/turn)</text>
+            </g>
+        </svg>
+    </div>
+
+
+    <!-- ===== Cards (unchanged) ===== -->
+    <div class="rowwrap">
+      <!-- Card 1 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">1</span></div>
+            <div class="title-row"><h3 class="title">Field Monitoring Status</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Prepare & distribute FM/HACT+Actions</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: MO</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">2 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Prepare &amp; distribute section/Field Office-wise updates on FM, HACT, due action and key highlights.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>Required PMV List shared.</li>
+                <li>Field Monitoring Progress.</li>
+                <li>Due Action Points identified.</li>
+                <li>Key Messages highlighted.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">2</span></div>
+            <div class="title-row"><h3 class="title">Actions &amp; FM Planning</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Close Actions</span><span class="mini-badge">Plan Mon.</span><span class="mini-badge">Assign ML/TPM</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: PO</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">5 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Close pending actions.</li>
+                <li>Plan FMV &amp; assurance PMVs.</li>
+                <li>Assign ML/TPM.</li>
+                <li>Prepare logistics &amp; itineraries.</li>
+                <li>Submit clearances.</li>
+                <li>Add monitoring plans to FMM.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>Pending actions closed.</li>
+                <li>Monitoring plan prepared.</li>
+                <li>Itinerary cleared.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">3</span></div>
+            <div class="title-row"><h3 class="title">Field Work &amp; Reporting</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Collect Data</span><span class="mini-badge">Enter Obs/KII/FGD</span><span class="mini-badge">ML Reviews</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: ML + Ms</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">5 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Conduct monitoring (site-level).</li>
+                <li>Enter findings (Obs., KII, FGD + photos/records) &amp; needed actions into FMM.</li>
+                <li>ML reviews, consolidates &amp; submits for QA.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>Needed actions systemized.</li>
+                <li>Consolidated MV Report submitted.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">4</span></div>
+            <div class="title-row"><h3 class="title">QA Review</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Check Quality Standards</span><span class="mini-badge">Provide Reviews</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: PMO / MO</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">2 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Perform QA review for the consolidated MV report —using checklist (data methods, safeguarding, verifiability, actionability).</li>
+                <li>Provide guiding &amp; revision notes to ML.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>Monitoring report QA status:
+                  —“Meet QA Standards” → Step 6.
+                  —“Revisions Required” → Step 5.
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">5</span></div>
+            <div class="title-row"><h3 class="title">Revision</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Improve Report Quality</span><span class="mini-badge">Resubmit</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: ML</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">2 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Revise report &amp; actions.</li>
+                <li>Resubmit the revised report to confirm.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>QA reviews reflected.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="card">
+        <div class="inner">
+          <div class="face front">
+            <div class="step-top"><span class="step-badge">6</span></div>
+            <div class="title-row"><h3 class="title">Completion</h3></div>
+            <div class="title-sep"></div>
+            <div class="badges-row"><span class="mini-badge">Mark as complete</span><span class="mini-badge">Notify</span></div>
+            <div class="bottom-info">
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon" viewBox="0 0 24 24"><path d="M12 12c2.761 0 5-2.239 5-5s-2.239-5-5-5-5 2.239-5 5 2.239 5 5 5zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"></path></svg><span>Responsible: PMO / MO</span></div>
+              <div class="bottom-line"><svg aria-hidden="true" class="bottom-icon clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 3"></path></svg><span class="time-label">Timeframe:</span><span class="time-badge">2 Days</span></div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="actions">
+              <div class="actions-header"><span class="title-badge">Actions</span></div>
+              <ol>
+                <li>Mark MV as complete.</li>
+                <li>Notify ML &amp; Monitors.</li>
+              </ol>
+            </div>
+            <div class="mid-sep"></div>
+            <div class="outputs">
+              <div class="outputs-header"><span class="title-badge">Outputs</span></div>
+              <ol>
+                <li>Monitoring visit completed.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
